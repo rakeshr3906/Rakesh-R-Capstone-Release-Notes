@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SampleApp Release Notes Audit · 2.4.0, 2.5.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F3EEE4;
+    --paper-deep: #E9E2D2;
+    --ink: #1B1A17;
+    --ink-soft: #555046;
+    --rule: #CFC6B4;
+    --fail: #B8321E;
+    --partial: #B26B12;
+    --present: #2F6B4F;
+    --missing: #6B2D5C;
+    --display: "Instrument Serif", Georgia, serif;
+    --body: "Newsreader", Georgia, serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 18px;
+    line-height: 1.55;
+    background-image:
+      radial-gradient(rgba(27,26,23,0.05) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+
+  /* Masthead */
+  .masthead {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 64px 32px 36px;
+    border-bottom: 3px double var(--ink);
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0 0 18px;
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(48px, 8vw, 96px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+  }
+  h1 em { font-style: italic; color: var(--fail); }
+  .dek {
+    max-width: 62ch;
+    font-size: 21px;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  /* Verdict + tally */
+  .verdict {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 40px 32px 8px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .verdict-text {
+    font-size: 22px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .verdict-text strong { color: var(--fail); font-weight: 600; }
+  .tally {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+  .tally div {
+    padding: 14px 12px 12px;
+    border-right: 1px solid var(--rule);
+  }
+  .tally div:last-child { border-right: 0; }
+  .tally .num {
+    font-family: var(--display);
+    font-size: 52px;
+    line-height: 1;
+    display: block;
+  }
+  .tally .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+  }
+  .tally .fail { color: var(--fail); }
+  .tally .partial { color: var(--partial); }
+  .tally .present { color: var(--present); }
+  .tally .missing { color: var(--missing); }
+
+  /* Controls */
+  .controls {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 28px 32px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--paper);
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .filter:hover { background: var(--paper-deep); }
+  .filter[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .filter:focus-visible,
+  .search input:focus-visible {
+    outline: 3px solid var(--partial);
+    outline-offset: 2px;
+  }
+  .search input {
+    font-family: var(--body);
+    font-size: 16px;
+    width: 260px;
+    padding: 8px 2px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    color: var(--ink);
+  }
+  .search input::placeholder { color: var(--ink-soft); font-style: italic; }
+
+  /* Findings */
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 8px 32px 96px;
+  }
+  .finding {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 32px;
+    padding: 28px 0;
+    border-top: 1px solid var(--rule);
+    position: relative;
+    animation: rise 0.7s cubic-bezier(.2,.7,.2,1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  .finding:last-child { border-bottom: 1px solid var(--rule); }
+  .finding::before {
+    content: "";
+    position: absolute;
+    left: -32px;
+    top: 28px;
+    bottom: 28px;
+    width: 4px;
+    background: var(--c);
+  }
+  .finding.hidden { display: none; }
+
+  .meta h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.05;
+    margin: 0 0 12px;
+  }
+  .stamp {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--c);
+    border: 1.5px solid var(--c);
+    padding: 3px 8px;
+    transform: rotate(-2deg);
+  }
+  .idx {
+    display: block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  .cols h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0 0 6px;
+  }
+  .cols p { margin: 0; font-size: 17px; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--paper-deep);
+    padding: 1px 5px;
+  }
+
+  .empty {
+    display: none;
+    font-style: italic;
+    color: var(--ink-soft);
+    padding: 40px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .empty.show { display: block; }
+
+  footer {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 32px 48px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    border-top: 3px double var(--ink);
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 800px) {
+    .verdict { grid-template-columns: 1fr; gap: 28px; }
+    .finding { grid-template-columns: 1fr; gap: 14px; }
+    .finding::before { left: -18px; }
+    .cols { grid-template-columns: 1fr; }
+    .search input { width: 100%; }
+    .controls { position: static; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <p class="kicker">Style guide audit · SampleApp · Releases 2.4.0, 2.5.0</p>
+  <h1>Release notes, <em>not yet</em> ready.</h1>
+  <p class="dek">The draft has the right bones: a summary table, known issues, and two releases. The problems are in the details: raw Jira types, Jira-style wording, row order, and dates that do not follow the style guide.</p>
+</header>
+
+<section class="verdict" aria-label="Verdict and tally">
+  <p class="verdict-text">This document needs <strong>major revision</strong>. Release tables use raw Jira types and rows out of order. The Maintenance release notes section is missing, and the Notes section holds internal reviewer notes.</p>
+  <div class="tally" role="group" aria-label="Finding counts by status">
+    <div><span class="num fail" data-count="non">15</span><span class="label">Non-compliant</span></div>
+    <div><span class="num partial" data-count="partial">5</span><span class="label">Partial</span></div>
+    <div><span class="num missing" data-count="missing">1</span><span class="label">Missing</span></div>
+    <div><span class="num present" data-count="present">1</span><span class="label">Present</span></div>
+  </div>
+</section>
+
+<div class="controls">
+  <div class="filters" role="group" aria-label="Filter by status">
+    <button class="filter" data-filter="all" aria-pressed="true">All · 22</button>
+    <button class="filter" data-filter="non" aria-pressed="false">Non-compliant</button>
+    <button class="filter" data-filter="partial" aria-pressed="false">Partial</button>
+    <button class="filter" data-filter="missing" aria-pressed="false">Missing</button>
+    <button class="filter" data-filter="present" aria-pressed="false">Present</button>
+  </div>
+  <label class="search">
+    <span class="sr-only" style="position:absolute;left:-9999px">Search findings</span>
+    <input type="search" id="q" placeholder="Search sections, findings, fixes…" autocomplete="off">
+  </label>
+</div>
+
+<main id="findings">
+
+  <article class="finding" data-status="partial" style="--c: var(--partial); --i: 0">
+    <div class="meta">
+      <span class="idx">01 / 22</span>
+      <h2>Revision history</h2>
+      <span class="stamp">Partial</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Version, date, author, and changes columns are present. The date <code>2026-12-10</code> is ISO format, not "Month D, YYYY" (style guide 4.6). An empty placeholder row remains (style guide 10.1).</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Change the date to "December 10, 2026". Delete the empty row.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 1">
+    <div class="meta">
+      <span class="idx">02 / 22</span>
+      <h2>Overview: Short summary</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The summary is split into two paragraphs with five sentences in total. Style guide 7.4 requires one paragraph of two to five sentences. It lists individual features and fixes (dark mode, report export, session timeout, date filter bug, and others) instead of naming themes (7.4).</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Merge into one paragraph. Name themes, for example dashboard and reporting, security, and real-time collaboration, and point to Action required.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="partial" style="--c: var(--partial); --i: 2">
+    <div class="meta">
+      <span class="idx">03 / 22</span>
+      <h2>Overview: Action required</h2>
+      <span class="stamp">Partial</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The column headings and Release values are correct. Change cells include Jira keys (CP-13, CP-14, CP-20) instead of the effect (7.4). The CP-14 row says "We recommend", which breaks the no-"we" rule (3.1).</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Remove the keys from the Change cells, for example "The <code>/v1/token</code> endpoint is removed." Change the CP-14 action to "Upgrade to version 2.4.0."</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 3">
+    <div class="meta">
+      <span class="idx">04 / 22</span>
+      <h2>Overview: Summary table</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Dates are ISO format (2026-10-15, 2026-12-03). Customer-facing items are bare counts ("7", "5 (plus 2 known issues)"), which 7.4 forbids.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Use "October 15, 2026" and "December 3, 2026". Replace the counts with breakdowns: 2.4.0 "2 new features, 1 improvement, 2 fixes, 1 security fix, 1 removal"; 2.5.0 "3 new features, 1 improvement, 1 deprecation, plus 2 known issues".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="partial" style="--c: var(--partial); --i: 4">
+    <div class="meta">
+      <span class="idx">05 / 22</span>
+      <h2>Product name (title)</h2>
+      <span class="stamp">Partial</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>"SampleApp" matches the title. The title "SampleApp Release Notes: 2.4.0 and 2.5.0" uses "and" instead of the comma-separated list required by 7.1.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Change the title to "# SampleApp Release Notes: 2.4.0, 2.5.0".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="partial" style="--c: var(--partial); --i: 5">
+    <div class="meta">
+      <span class="idx">06 / 22</span>
+      <h2>Releases covered</h2>
+      <span class="stamp">Partial</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Versions are in ascending order and comma-separated (7.2). Each version is followed by a date, which 7.2 does not call for.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Change to "2.4.0, 2.5.0".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="present" style="--c: var(--present); --i: 6">
+    <div class="meta">
+      <span class="idx">07 / 22</span>
+      <h2>Jira project</h2>
+      <span class="stamp">Present</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>"Capstone Project (CP)" follows the project name and key format in 7.2.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>None.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="partial" style="--c: var(--partial); --i: 7">
+    <div class="meta">
+      <span class="idx">08 / 22</span>
+      <h2>Tracking epic</h2>
+      <span class="stamp">Partial</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The key CP-24 is present. The name is a scope note in parentheses, not the epic name (7.2 requires key and name). The text also uses "and".</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Use the exact epic name from Jira, for example "CP-24 &lt;epic name&gt;".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 8">
+    <div class="meta">
+      <span class="idx">09 / 22</span>
+      <h2>Document status</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>"Draft, pending review" is not an allowed value. 7.2 allows only Draft, In review, Approved, or Published.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Set to "Draft", or to "In review" once the draft goes to reviewers.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="missing" style="--c: var(--missing); --i: 9">
+    <div class="meta">
+      <span class="idx">10 / 22</span>
+      <h2>Maintenance release notes</h2>
+      <span class="stamp">Missing</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The draft has no Maintenance release notes section with version, date, author, and changes. The release notes template has no such section either.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Add the section with version, date, author, and changes columns. Add it to the template as well so the two match.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 10">
+    <div class="meta">
+      <span class="idx">11 / 22</span>
+      <h2>Release 2.4.0: Heading and order</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The heading date "(2026-10-15)" is not "Month D, YYYY" (4.6, 7.5). Releases run oldest first. Style guide 7.5 and 4.7 require newest first in the body, and the template does not override this.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Change the heading to "## Release 2.4.0 (October 15, 2026)". Place Release 2.5.0 first and keep the Summary table in the same order.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 11">
+    <div class="meta">
+      <span class="idx">12 / 22</span>
+      <h2>Release 2.5.0: Heading</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The heading date "(2026-12-03)" is not "Month D, YYYY" (4.6, 7.5).</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Change the heading to "## Release 2.5.0 (December 3, 2026)".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 12">
+    <div class="meta">
+      <span class="idx">13 / 22</span>
+      <h2>Release 2.4.0: Type column</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Raw Jira types are used: Story, Bug, and Task (Improvement). Section 8.2 requires the controlled list and forbids raw Jira types. CP-13 (removal) is typed Story. CP-14 (security) is typed Bug.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>CP-5 New feature, CP-6 New feature, CP-8 Fix, CP-9 Fix, CP-11 Improvement, CP-13 Removal, CP-14 Security.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 13">
+    <div class="meta">
+      <span class="idx">14 / 22</span>
+      <h2>Release 2.4.0: Row order</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Rows are not in Type order (7.5). The Improvement row CP-11 falls after the two fixes, and the Removal row CP-13 falls before the Security row CP-14.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Order the rows CP-5, CP-6, CP-11, CP-8, CP-9, CP-14, CP-13.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 14">
+    <div class="meta">
+      <span class="idx">15 / 22</span>
+      <h2>Release 2.4.0: Issue column</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The Issue cells copy Jira summaries written for engineers (8 and 9.1). CP-5, CP-6, and CP-13 are feature or endpoint titles, not customer needs. CP-13 mixes the problem with the result. CP-14 names the internal flaw and adds a "(security)" label.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Rewrite each cell as what the customer experienced or needed. For CP-14, for example: "Comments could accept input that was not checked for unsafe content." Confirm the security wording with the security team (9.4).</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 15">
+    <div class="meta">
+      <span class="idx">16 / 22</span>
+      <h2>Release 2.4.0: Resolution content</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>CP-11 describes engineering work ("Added a database index and pagination defaults") instead of the visible result (9.2). The "about 70% faster" figure and CP-9's "in all time zones" are not shown to be QA-verified, and 9.2 allows them only if they are. CP-14 says "We recommend", which breaks 3.1.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Rewrite CP-11 as "The <code>GET /v1/items</code> endpoint now responds faster on large accounts." Keep the 70% figure only with QA sign-off. Confirm the all-time-zones claim with QA. Replace "We recommend all customers upgrade." with "Upgrade to this release."</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 16">
+    <div class="meta">
+      <span class="idx">17 / 22</span>
+      <h2>Release 2.4.0: Resolution patterns and formatting</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Several entries open with bare fragments ("Fixed.", "Removed.") instead of the 9.2 patterns. "Settings &gt; Appearance", "Reports page", "Export button", and "Light, Dark and System" are not bold, and the list lacks a serial comma (4.2, 5). "HTTP 410 Gone" is not in code font (5). "Last 7 days" is in quotation marks, where bold is the rule (4.2).</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Use "You can switch the dashboard between <strong>Light</strong>, <strong>Dark</strong>, and <strong>System</strong> themes under <strong>Settings</strong> &gt; <strong>Appearance</strong>." Use "The <strong>Reports</strong> page has an <strong>Export</strong> button." Use "Resolved an issue that…" or "&lt;Feature&gt; is removed. Use…" as the opener. Format <code>HTTP 410 Gone</code> and <strong>Last 7 days</strong> as the style guide requires.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 17">
+    <div class="meta">
+      <span class="idx">18 / 22</span>
+      <h2>Release 2.4.0: Known issues</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The heading is correct. Neither bullet starts with the Jira key, and neither has a workaround statement (9.3). The CP-17 bullet describes a feature that is not yet released, which 8.1 excludes.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Format each bullet as "CP-10: Chart tooltips are clipped on screens narrower than 400 px. No workaround is available." Remove the CP-17 bullet.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 18">
+    <div class="meta">
+      <span class="idx">19 / 22</span>
+      <h2>Release 2.5.0: Type column</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Raw Jira types are used: Epic (CP-15), Story (CP-16, CP-17, CP-20), and Task (Improvement) (CP-19). "Epic" is not on the controlled list. CP-20 is a deprecation, not a story.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>CP-15, CP-16, CP-17 New feature. CP-19 Improvement. CP-20 Deprecation. The row order is then correct.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 19">
+    <div class="meta">
+      <span class="idx">20 / 22</span>
+      <h2>Release 2.5.0: Issue and Resolution</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The Issue cells for CP-16, CP-17, CP-19, and CP-20 copy Jira summaries, and CP-15 is a feature title (8 and 9.1). CP-20 opens with the fragment "Deprecated." instead of the Deprecation pattern (9.2). CP-19 lacks the serial comma and does not use the "&lt;Object&gt; now…" pattern. CP-16 writes "3 times" where 4.5 requires "three times".</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Rewrite the Issue cells as customer needs. For CP-20: "API key authentication is deprecated and will be removed in version 3.0.0. Use OAuth 2.0." For CP-19: "Keyboard shortcuts are available for common actions: <code>N</code> creates an item, <code>/</code> opens search, and <code>?</code> shows all shortcuts." Change "3 times" to "three times".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 20">
+    <div class="meta">
+      <span class="idx">21 / 22</span>
+      <h2>Release 2.5.0: Known issues</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>Neither bullet starts with the Jira key, and neither has a workaround statement (9.3). The second bullet includes SAMP-230, an internal ticket from another system (9.1). It also says "The app" instead of the product name (11) and "A fallback was added", which describes engineering work. Its condition is unclear: it crashes on Android 9 but is still reproducible on some Android 8 devices.</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Format as "CP-18: Export to XLSX fails with HTTP 500 when a report name contains a slash or backslash. &lt;Workaround or No workaround is available.&gt;" Remove SAMP-230. Rewrite the CP-21 bullet with the affected versions and the workaround, and replace "The app" with "SampleApp".</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="finding" data-status="non" style="--c: var(--fail); --i: 21">
+    <div class="meta">
+      <span class="idx">22 / 22</span>
+      <h2>Notes</h2>
+      <span class="stamp">Non-compliant</span>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Finding</h3>
+        <p>The section is in the template. Its content is reviewer working notes: "Please confirm before publishing", SAMP ticket IDs, a Jira reconciliation, and "Remove this Notes section before publishing." It breaks 7.6 (Notes holds customer-facing guidance), 8.1 (internal items), 9.1 (no tickets from other systems), and 4.4 (no "please").</p>
+      </div>
+      <div>
+        <h3>Recommended fix</h3>
+        <p>Move the reviewer items to a separate review note. Resolve the CP-13, CP-18, and CP-21 status questions first. Add the CVE ID to CP-14 once it is assigned and public (9.4). Replace the section content with customer-facing notes, such as upgrade guidance, or write "None."</p>
+      </div>
+    </div>
+  </article>
+
+  <p class="empty" id="empty">No findings match this filter.</p>
+</main>
+
+<footer>
+  Source: checkrelease_notes_report.md · Style guide section numbers in parentheses.
+</footer>
+
+<script>
+  (function () {
+    const cards = Array.from(document.querySelectorAll('.finding'));
+    const buttons = Array.from(document.querySelectorAll('.filter'));
+    const search = document.getElementById('q');
+    const empty = document.getElementById('empty');
+    let active = 'all';
+
+    function apply() {
+      const term = search.value.trim().toLowerCase();
+      let shown = 0;
+      cards.forEach(card => {
+        const okStatus = active === 'all' || card.dataset.status === active;
+        const okText = !term || card.textContent.toLowerCase().includes(term);
+        const visible = okStatus && okText;
+        card.classList.toggle('hidden', !visible);
+        if (visible) shown++;
+      });
+      empty.classList.toggle('show', shown === 0);
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        active = btn.dataset.filter;
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        apply();
+      });
+    });
+
+    search.addEventListener('input', apply);
+  })();
+</script>
+</body>
+</html>
